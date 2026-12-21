@@ -38,6 +38,16 @@
   .snd{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand-ink);cursor:pointer}
   .snd.armed{background:#e7f2ec;border-color:#cfe4d9;color:var(--brand-ink)}
   .clock{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .linkbtn{font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand-ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;text-decoration:none}
+  .chip{font-size:10.5px;font-weight:700;border-radius:7px;padding:3px 8px;white-space:nowrap}
+  .chip.new{background:var(--amber-soft);color:#8a5a12}
+  .chip.ok{background:#e7f2ec;color:var(--ok)}
+  .chip.ready{background:#e4eefb;color:#1d5c9e}
+  .chip.paid{background:#efe8dd;color:#6b6259}
+  .acts{margin-inline-start:auto;display:flex;gap:8px}
+  .acts .btn{margin-inline-start:0}
+  .btn.ghost{background:#fff;color:var(--brand-ink);border:1px solid var(--line)}
+  .btn.sm{font-size:12px;padding:9px 14px}
   .cols{display:grid;grid-template-columns:1fr 356px;gap:0;flex:1;min-height:0}
   .col{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
   .col:last-child{border-left:0}
@@ -105,7 +115,9 @@
       <div class="sep"></div>
       <h2>الطلبات</h2>
       <div class="grow"></div>
+      <a class="linkbtn" href="/kitchen">المطبخ</a>
       <button class="snd" id="sndBtn">تشغيل صوت التنبيه</button>
+      <button class="snd" id="logoutBtn">خروج</button>
       <div class="pill" id="conn"><span class="dot"></span><span>متصل</span></div>
       <div class="clock" id="clock">--:--</div>
     </div>
@@ -115,7 +127,7 @@
         <div class="list" id="pending"></div>
       </div>
       <div class="col approved">
-        <div class="colhead"><h3>تمت الموافقة</h3><span class="count" id="aCount">0</span></div>
+        <div class="colhead"><h3>مؤكدة</h3><span class="count" id="aCount">0</span></div>
         <div class="list" id="approved"></div>
       </div>
     </div>
@@ -179,26 +191,40 @@
   function hhmm(iso){ return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
 
   /* ---------- orders ---------- */
+  function byTime(k){ return function(x,y){ return new Date(y[k]||0) - new Date(x[k]||0); }; }
   function renderOrders(freshId){
     var p = pendingOrders();
-    var a = orders.filter(function(o){ return o.status === 'approved'; }).sort(function(x,y){ return new Date(y.approvedAt||0) - new Date(x.approvedAt||0); });
-    window.__state = { orders: orders.length, pending: p.length, approved: a.length, armed: armed };
-    $('#pCount').textContent = p.length; $('#aCount').textContent = a.length;
+    var live = orders.filter(function(o){ return o.status === 'approved' || o.status === 'ready'; }).sort(byTime('approvedAt'));
+    var paid = orders.filter(function(o){ return o.status === 'paid'; }).sort(byTime('paidAt')).slice(0, 6);
+    window.__state = {
+      orders: orders.length, pending: p.length, approved: live.length,
+      ready: orders.filter(function(o){ return o.status === 'ready'; }).length,
+      paid: orders.filter(function(o){ return o.status === 'paid'; }).length, armed: armed
+    };
+    $('#pCount').textContent = p.length; $('#aCount').textContent = live.length + paid.length;
 
     $('#pending').innerHTML = p.length ? p.map(function(o){ return card(o, freshId === o.id); }).join('')
       : '<div class="empty">مفيش طلبات مستنية. أي طلب جديد هيوصل هنا بصوت.</div>';
-    $('#approved').innerHTML = a.length ? a.slice(0,12).map(function(o){ return card(o, false); }).join('')
+    $('#approved').innerHTML = (live.length || paid.length)
+      ? live.map(function(o){ return card(o, false); }).join('') + paid.map(function(o){ return card(o, false); }).join('')
       : '<div class="empty">لسه مفيش طلبات اتوافقت.</div>';
   }
   function card(o, fresh){
     var lines = o.items.map(function(i){
       return '<div class="oline"><span class="q">×'+i.qty+'</span><span class="nm">'+i.name+'</span><span class="pp">'+(i.price*i.qty)+' ج.م</span></div>';
     }).join('');
-    var foot = o.status === 'pending'
-      ? '<button class="btn" data-approve="'+o.id+'">موافق</button>'
-      : '<span class="badge">اتوافق ' + hhmm(o.approvedAt || o.createdAt) + '</span>';
+    var chip = o.status === 'pending' ? '<span class="chip new">جديد</span>'
+      : o.status === 'ready' ? '<span class="chip ready">جاهز</span>'
+      : o.status === 'paid' ? '<span class="chip paid">مدفوع</span>'
+      : '<span class="chip ok">اتوافق</span>';
+    var foot = '';
+    if (o.status === 'pending') foot = '<div class="acts"><button class="btn" data-approve="'+o.id+'">موافق</button></div>';
+    else {
+      foot = '<div class="acts"><button class="btn ghost sm" data-print="'+o.id+'">الفاتورة</button>'
+        + (o.status === 'paid' ? '' : '<button class="btn" data-paid="'+o.id+'">تم الدفع</button>') + '</div>';
+    }
     return '<div class="order '+o.status+(fresh?' fresh':'')+'" data-oid="'+o.id+'">'
-      + '<div class="ohead"><span class="num">#'+o.num+'</span><span class="tbl">ترابيزة '+o.table+'</span>'
+      + '<div class="ohead"><span class="num">#'+o.num+'</span><span class="tbl">ترابيزة '+o.table+'</span>'+chip
       + '<span class="time">'+hhmm(o.createdAt)+'</span></div>'
       + '<div class="olines">'+lines+'</div>'
       + '<div class="ofoot"><span class="tot">'+o.total+' <small>ج.م</small></span>'+foot+'</div>'
@@ -213,6 +239,11 @@
     if (isNew && armed) beep();
     if (isNew) document.title = '(' + pendingOrders().length + ') طلب جديد — كافيه النيل';
     else document.title = 'كافيه النيل — الكاشير';
+  }
+
+  function setStatus(id, next){
+    fetch('/api/orders/' + id + '/status', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ status: next }) })
+      .then(function(r){ if (r.status === 401) { location.reload(); return null; } return r.json(); });
   }
 
   /* ---------- menu ---------- */
@@ -250,9 +281,13 @@
 
   document.addEventListener('click', function(e){
     var ap = e.target.closest('[data-approve]');
-    if (ap) {
-      fetch('/api/orders/'+ap.dataset.approve+'/approve', { method:'POST' })
-        .then(function(r){ return r.json(); }).then(function(){ /* SSE will refresh */ });
+    if (ap) { setStatus(ap.dataset.approve, 'approved'); return; }
+    var pd = e.target.closest('[data-paid]');
+    if (pd) { setStatus(pd.dataset.paid, 'paid'); return; }
+    var pr = e.target.closest('[data-print]');
+    if (pr) { window.open('/print/' + pr.dataset.print, '_blank'); return; }
+    if (e.target.closest('#logoutBtn')) {
+      fetch('/api/logout', { method:'POST' }).then(function(){ location.replace('/cashier'); });
       return;
     }
     var tg = e.target.closest('[data-toggle]');
@@ -268,7 +303,8 @@
   }, 1000);
   $('#clock').textContent = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 
-  fetch('/api/orders').then(function(r){ return r.json(); }).then(function(d){ applyOrders(d.orders || [], null); });
+  fetch('/api/orders').then(function(r){ if (r.status === 401) { location.reload(); return null; } return r.json(); })
+    .then(function(d){ if (d) applyOrders(d.orders || [], null); });
   loadMenu();
   connect();
 })();

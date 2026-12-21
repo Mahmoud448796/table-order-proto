@@ -1,33 +1,28 @@
-# فانوس — slice 1 (prototype)
+# table-order-proto — prototype
 
-Prototype only. Nothing published, nothing deployed. Runs locally on Node, no dependencies.
+QR table ordering for a restaurant. Prototype only, no real venue data.
 
-## Run
-    cd /workspace/fanous
-    node server.js            # http://127.0.0.1:4173
+- Customer: `/t/<table>` (e.g. `/t/7`) — menu, cart, confirm. No app, no login.
+- Cashier: `/cashier` — staff PIN, orders with sound, approve, bill, mark paid.
+- Kitchen: `/kitchen` — approved orders, «جاهز» when a dish is done.
+- Bill: `/print/<order id>` — 80mm receipt, browser print.
 
-- Customer: http://127.0.0.1:4173/t/7   (the number is the table)
-- Cashier:  http://127.0.0.1:4173/cashier
-
-Open the cashier first and press «تشغيل صوت التنبيه» once (browsers block audio until a tap).
+Staff PIN: `1234` by default, set with the `CASHIER_PIN` environment variable.
 
 ## What is real
-- QR entry: the table number is in the URL, no login, no app.
-- Menu, cart, quantities, running total, order sent to the server.
-- Server-side order validation; a sold-out item is refused with a message.
-- Live push (SSE) to the cashier: order appears in ~1-4 ms, beep on arrival, repeats every 4s until approved.
-- Approve → the customer's screen flips to «الكاشير أكّد طلبك» live.
-- «خلص» per item on the cashier: the item disappears from every open customer page in ~250 ms with no refresh, and is dropped from an open cart with a message.
-- Orders persist in data.json; delete that file to reset (menu sold-out flags live there too).
+- Order goes to the cashier over SSE in a few ms, beep repeats every 4s until approved.
+- «خلص» removes an item from every open customer page instantly and refuses it at confirm time.
+- Approve → kitchen queue → «جاهز» → customer sees it. «الفاتورة» prints. «تم الدفع» closes the order.
+- Session cookie (HMAC signed, HttpOnly, Secure over https), 12h, 6 wrong PINs per IP per minute.
 
-## What is faked / not built
-- No cashier login. Anyone with the URL is the cashier.
-- No payment of any kind; «الدفع كاش» is a label only. No bill, no table close.
-- No kitchen screen, no printing.
-- No voice and no agent suggestions (slice 1).
-- Menu is hand-written in menu.js. No admin screen to edit it.
-- Alert sound is a synthesized beep, not a recording; it only sounds while the cashier page is open.
-- The customer page keeps its order only while the tab is open (a reload loses the status, the order itself stays on the server).
+## What is faked
+- One shared staff PIN, no accounts per person or per venue.
+- No payment. «الدفع كاش» is a label; «تم الدفع» just marks the order.
+- Printing uses the browser's print dialog; no printer driver, no kitchen ticket printer.
+- No admin screen for the menu; menu lives in menu.js.
+- Data in data.json on the instance disk: resets on redeploy.
 
-## Test
-    node test/drive.mjs     # needs the server running; drives Chrome headless over CDP, writes /downloads/fanous-shots
+## Run
+    npm install && npm start        # http://127.0.0.1:4173
+    node test/drive.mjs             # slice-1 checks
+    node test/drive2.mjs            # login, kitchen, bill, paid, refusal, logout

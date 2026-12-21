@@ -322,12 +322,17 @@
     if (!order || $('#doneView').classList.contains('show')) { el.classList.remove('show'); return; }
     el.classList.add('show');
     el.classList.toggle('ok', order.status === 'approved');
-    $('#myOrderText').innerHTML = 'طلبك رقم ' + order.num + ' <small>' + (order.status === 'approved' ? '— اتوافق' : '— مستني الموافقة') + '</small>';
+    var tag = order.status === 'approved' ? '— اتوافق' : order.status === 'ready' ? '— جاهز' : order.status === 'paid' ? '— مدفوع' : '— مستني الموافقة';
+    $('#myOrderText').innerHTML = 'طلبك رقم ' + order.num + ' <small>' + tag + '</small>';
   }
   function setStatus(st){
     var el = $('#doneStatus');
-    if (st === 'approved') { el.classList.add('ok'); el.innerHTML = '<span class="dot"></span><span>الكاشير أكّد طلبك — الأكل في الطريق</span>'; }
-    else { el.classList.remove('ok'); el.innerHTML = '<span class="dot"></span><span>مستني موافقة الكاشير</span>'; }
+    var text = st === 'approved' ? 'الكاشير أكّد طلبك — الأكل في الطريق'
+      : st === 'ready' ? 'الأكل جاهز — جايلك على الترابيزة'
+      : st === 'paid' ? 'تم الدفع — شكرًا، نورتنا'
+      : 'مستني موافقة الكاشير';
+    el.classList.toggle('ok', st !== 'pending');
+    el.innerHTML = '<span class="dot"></span><span>' + text + '</span>';
     myChip();
   }
 

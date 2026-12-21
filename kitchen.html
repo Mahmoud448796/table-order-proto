@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كافيه النيل — المطبخ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1d1a16;--muted:#7d746a;--line:#e6ddd0;--bg:#f5f1ea;--panel:#fff;--brand:#1e5d4f;--amber:#c97b23;--ok:#2f7a5f}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden;display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 22px;background:var(--panel);border-bottom:1px solid var(--line);flex:0 0 auto}
+  .mark{width:34px;height:34px;border-radius:11px;background:var(--brand);display:grid;place-items:center;color:#f4e3c4;font-weight:700}
+  .top h1{font-size:15px;margin:0;font-weight:700}
+  .top span.s{font-size:11px;color:var(--muted);display:block;margin-top:-2px}
+  .sep{width:1px;height:26px;background:var(--line)}
+  .top h2{font-size:15px;margin:0;font-weight:700;color:var(--brand)}
+  .grow{flex:1}
+  .pill{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);background:#faf7f2;border:1px solid var(--line);border-radius:999px;padding:6px 11px}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .pill.off .dot{background:#9a2f20}
+  .linkbtn{font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand);background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;text-decoration:none}
+  .clock{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cols{display:grid;grid-template-columns:1fr 380px;flex:1;min-height:0}
+  .col{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+  .col:last-child{border-left:0;background:#faf6f0}
+  .colhead{display:flex;align-items:center;gap:9px;padding:14px 20px 10px}
+  .colhead h3{font-size:13px;margin:0;font-weight:700;color:var(--muted)}
+  .colhead.hot h3{color:var(--amber)}
+  .count{background:#efe8dd;color:#6b6259;font-size:11px;font-weight:700;border-radius:999px;padding:1px 9px}
+  .list{overflow:auto;padding:0 16px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-content:start}
+  .col:last-child .list{display:flex;flex-direction:column;gap:10px}
+  .empty{grid-column:1/-1;color:#a89e92;font-size:13px;text-align:center;padding:26px 12px;border:1px dashed var(--line);border-radius:14px;background:#fbf8f3;align-self:start}
+  .ticket{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
+  .ticket.queued{border-color:#eed9bb}
+  .ticket.queued::before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--amber)}
+  .thead{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .tbl{font-size:16px;font-weight:800;background:var(--brand);color:#fff;border-radius:10px;padding:4px 13px}
+  .num{font-size:13px;color:var(--muted);font-weight:600}
+  .ago{font-size:12.5px;color:var(--muted);margin-inline-start:auto;font-variant-numeric:tabular-nums}
+  .ago.late{color:#9a2f20;font-weight:700}
+  .items{border-top:1px dashed var(--line);padding-top:9px}
+  .it{display:flex;gap:12px;align-items:baseline;padding:7px 0;font-size:18.5px}
+  .it .q{font-size:18px;font-weight:800;color:var(--amber);min-width:40px;font-variant-numeric:tabular-nums}
+  .it .n{flex:1;font-weight:600}
+  .tfoot{display:flex;gap:8px;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+  .btn{font-family:inherit;font-size:15px;font-weight:700;border:0;border-radius:11px;padding:14px 30px;background:var(--brand);color:#fff;cursor:pointer;margin-inline-start:auto}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--line)}
+  .ready-tag{font-size:11.5px;font-weight:700;color:var(--ok);background:#e7f2ec;border-radius:8px;padding:4px 10px;margin-inline-start:auto}
+  .ticket.done{opacity:.75}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mark">ن</div>
+  <div><h1>كافيه النيل</h1><span class="s">شاشة المطبخ</span></div>
+  <div class="sep"></div>
+  <h2>الأوردرات</h2>
+  <div class="grow"></div>
+  <a class="linkbtn" href="/cashier">الكاشير</a>
+  <div class="pill" id="conn"><span class="dot"></span><span>متصل</span></div>
+  <div class="clock" id="clock">--:--</div>
+</div>
+<div class="cols">
+  <div class="col">
+    <div class="colhead hot"><h3>قيد التحضير</h3><span class="count" id="qCount">0</span></div>
+    <div class="list" id="queue"></div>
+  </div>
+  <div class="col">
+    <div class="colhead"><h3>جاهز للاستلام</h3><span class="count" id="rCount">0</span></div>
+    <div class="list" id="readyList"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var orders = [];
+  var seen = {};
+  var armed = false, ac = null;
+
+  function unlock(){
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); armed = ac.state === 'running'; } catch(e) { armed = false; }
+  }
+  function beep(){
+    if (!ac || ac.state !== 'running') return;
+    var t0 = ac.currentTime;
+    [660, 880].forEach(function(f, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      var t = t0 + i * 0.16;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.16);
+    });
+    window.__beeps = (window.__beeps || 0) + 1;
+  }
+  document.addEventListener('pointerdown', function(){ if (!armed) unlock(); }, { once: true });
+
+  function hhmm(iso){ return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+  function mins(iso){ return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); }
+
+  function ticket(o, kind){
+    var items = o.items.map(function(i){
+      return '<div class="it"><span class="q">'+i.qty+'×</span><span class="n">'+i.name+'</span></div>';
+    }).join('');
+    var foot = kind === 'queue'
+      ? '<button class="btn" data-ready="'+o.id+'">جاهز</button>'
+      : '<span class="ready-tag">جاهز ' + hhmm(o.readyAt || o.createdAt) + '</span>';
+    var m = mins(o.approvedAt || o.createdAt);
+    var ago = kind === 'queue' ? '<span class="ago'+(m>=12?' late':'')+'">'+m+' د</span>' : '';
+    return '<div class="ticket ' + (kind === 'queue' ? 'queued' : 'done') + '">'
+      + '<div class="thead"><span class="tbl">ترابيزة '+o.table+'</span><span class="num">#'+o.num+'</span>'
+      + ago + '</div>'
+      + '<div class="items">'+items+'</div>'
+      + '<div class="tfoot">'+foot+'</div></div>';
+  }
+
+  function render(){
+    var q = orders.filter(function(o){ return o.status === 'approved'; });
+    var r = orders.filter(function(o){ return o.status === 'ready'; })
+      .sort(function(a,b){ return new Date(b.readyAt||0) - new Date(a.readyAt||0); });
+    $('#qCount').textContent = q.length;
+    $('#rCount').textContent = r.length;
+    window.__state = { queued: q.length, ready: r.length, total: orders.length };
+    $('#queue').innerHTML = q.length ? q.map(function(o){ return ticket(o,'queue'); }).join('')
+      : '<div class="empty">مفيش أوردرات في التحضير. اللي الكاشير يوافق عليه هيوصل هنا على طول.</div>';
+    $('#readyList').innerHTML = r.length ? r.slice(0,10).map(function(o){ return ticket(o,'ready'); }).join('')
+      : '<div class="empty">لسه مفيش حاجة جاهزة.</div>';
+  }
+
+  function apply(list){
+    var isNew = list.some(function(o){ return o.status === 'approved' && !seen[o.id]; });
+    list.forEach(function(o){ seen[o.id] = true; });
+    orders = list;
+    render();
+    if (isNew) { beep(); document.title = '(' + orders.filter(function(o){return o.status==='approved';}).length + ') في المطبخ'; }
+    else document.title = 'كافيه النيل — المطبخ';
+  }
+
+  function connect(){
+    var es = new EventSource('/events');
+    es.onopen = function(){ $('#conn').classList.remove('off'); $('#conn').lastElementChild.textContent = 'متصل'; };
+    es.onerror = function(){ $('#conn').classList.add('off'); $('#conn').lastElementChild.textContent = 'النت وقع'; };
+    es.addEventListener('orders', function(e){ var d = JSON.parse(e.data); apply(d.orders || []); });
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-ready]');
+    if (!b) return;
+    fetch('/api/orders/' + b.dataset.ready + '/status', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ status:'ready' }) });
+  });
+
+  setInterval(function(){ $('#clock').textContent = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); render(); }, 30000);
+  $('#clock').textContent = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+  fetch('/api/orders').then(function(r){ if (r.status === 401) { location.replace('/cashier'); return null; } return r.json(); })
+    .then(function(d){ if (d) apply(d.orders || []); });
+  connect();
+})();
+</script>
+</body>
+</html>
