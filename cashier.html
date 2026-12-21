@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<title>كافيه النيل — الكاشير</title>
+<style>
+  :root{
+    --ink:#1d1a16; --muted:#7d746a; --line:#e6ddd0; --bg:#f5f1ea; --panel:#fff;
+    --brand:#1e5d4f; --brand-ink:#14453b; --amber:#c97b23; --amber-soft:#fdf1e2;
+    --red:#9a2f20; --ok:#2f7a5f;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.5;overflow:hidden}
+  .app{display:grid;grid-template-columns:344px 1fr;height:100vh}
+  .side{grid-column:1;grid-row:1}
+  .main{grid-column:2;grid-row:1}
+  /* ---------- main ---------- */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .top{
+    display:flex;align-items:center;gap:14px;padding:14px 22px;background:var(--panel);
+    border-bottom:1px solid var(--line)
+  }
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{width:32px;height:32px;border-radius:10px;background:var(--brand);display:grid;place-items:center;color:#f4e3c4;font-weight:700}
+  .brand h1{font-size:15px;margin:0;font-weight:700}
+  .brand span{font-size:11px;color:var(--muted);display:block;margin-top:-2px}
+  .sep{width:1px;height:26px;background:var(--line)}
+  .top h2{font-size:14px;margin:0;font-weight:700;color:var(--brand-ink)}
+  .grow{flex:1}
+  .pill{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--muted);background:#faf7f2;border:1px solid var(--line);border-radius:999px;padding:6px 11px}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+  .pill.off .dot{background:var(--red)}
+  .snd{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand-ink);cursor:pointer}
+  .snd.armed{background:#e7f2ec;border-color:#cfe4d9;color:var(--brand-ink)}
+  .clock{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cols{display:grid;grid-template-columns:1fr 356px;gap:0;flex:1;min-height:0}
+  .col{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}
+  .col:last-child{border-left:0}
+  .col.approved{background:#faf6f0}
+  #pending .empty{grid-column:1/-1}
+  .colhead{display:flex;align-items:center;gap:8px;padding:13px 20px 11px}
+  .colhead h3{font-size:12.5px;margin:0;font-weight:700;letter-spacing:.2px;color:var(--muted);text-transform:none}
+  .count{background:#efe8dd;color:#6b6259;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px}
+  .colhead.live h3{color:var(--amber)}
+  .colhead.live .count{background:var(--amber-soft);color:#8a5a12}
+  .list{overflow:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:12px}
+  #pending{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-content:start}
+  #approved{display:flex;flex-direction:column;gap:10px}
+  .empty{color:#a89e92;font-size:13px;text-align:center;padding:22px 12px;border:1px dashed var(--line);border-radius:14px;background:#fbf8f3;align-self:start}
+  /* order card */
+  .order{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px 17px;position:relative;overflow:hidden}
+  .order.pending{border-color:#eed9bb;box-shadow:0 1px 0 #fff inset,0 6px 18px -12px rgba(201,123,35,.55)}
+  .order.pending::before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--amber)}
+  .order.fresh{animation:pop .5s ease}
+  @keyframes pop{0%{transform:scale(.985);box-shadow:0 0 0 3px rgba(201,123,35,.35)}100%{transform:scale(1)}}
+  .ohead{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .num{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .tbl{font-size:12px;font-weight:700;background:var(--brand);color:#fff;border-radius:8px;padding:3px 10px}
+  .time{font-size:11.5px;color:var(--muted);margin-inline-start:auto;font-variant-numeric:tabular-nums}
+  .olines{border-top:1px dashed var(--line);padding-top:8px}
+  .oline{display:flex;gap:9px;font-size:13.5px;padding:4px 0;align-items:baseline}
+  .oline .q{color:var(--amber);font-weight:700;min-width:26px;font-variant-numeric:tabular-nums}
+  .oline .nm{flex:1}
+  .oline .pp{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px}
+  .ofoot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .tot{font-size:16px;font-weight:700}
+  .tot small{font-size:11px;font-weight:500;color:var(--muted)}
+  .btn{font-family:inherit;font-size:13.5px;font-weight:700;border:0;border-radius:11px;padding:11px 26px;background:var(--brand);color:#fff;cursor:pointer;margin-inline-start:auto}
+  .btn:active{transform:scale(.98)}
+  .badge{font-size:11.5px;font-weight:700;color:var(--ok);background:#e7f2ec;border-radius:8px;padding:4px 10px;margin-inline-start:auto}
+  .order.done{opacity:.72}
+  /* ---------- sidebar ---------- */
+  .side{background:var(--panel);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .sidehead{padding:14px 18px 10px;border-bottom:1px solid var(--line)}
+  .sidehead h3{margin:0;font-size:13px;font-weight:700}
+  .sidehead p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+  .sidebody{overflow:auto;padding:10px 14px 20px}
+  .sgroup{margin-bottom:12px}
+  .sgroup h4{margin:8px 4px 6px;font-size:11.5px;font-weight:700;color:var(--brand-ink)}
+  .row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:10px}
+  .row:hover{background:#fbf8f3}
+  .row .n{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .p{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tog{
+    font-family:inherit;font-size:11px;font-weight:700;border-radius:8px;padding:4px 10px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:#8a5a12;white-space:nowrap
+  }
+  .tog.on{background:#f6e3e0;border-color:#eccfc9;color:var(--red)}
+  .row.out{background:#fdf6f4}
+  .row.out .n{text-decoration:line-through;color:#b0a49a}
+  .row.out .p{color:#c3b8ad}
+  .foot{padding:10px 16px;border-top:1px solid var(--line);font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="main">
+    <div class="top">
+      <div class="brand"><div class="mark">ن</div><div><h1>كافيه النيل</h1><span>شاشة الكاشير</span></div></div>
+      <div class="sep"></div>
+      <h2>الطلبات</h2>
+      <div class="grow"></div>
+      <button class="snd" id="sndBtn">تشغيل صوت التنبيه</button>
+      <div class="pill" id="conn"><span class="dot"></span><span>متصل</span></div>
+      <div class="clock" id="clock">--:--</div>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <div class="colhead live"><h3>طلبات مستنية الموافقة</h3><span class="count" id="pCount">0</span></div>
+        <div class="list" id="pending"></div>
+      </div>
+      <div class="col approved">
+        <div class="colhead"><h3>تمت الموافقة</h3><span class="count" id="aCount">0</span></div>
+        <div class="list" id="approved"></div>
+      </div>
+    </div>
+  </div>
+  <aside class="side">
+    <div class="sidehead">
+      <h3>المنيو — الأصناف اللي خلصت</h3>
+      <p>دوس «خلص» والصنف يختفي من العميل في نفس اللحظة</p>
+    </div>
+    <div class="sidebody" id="sideMenu"></div>
+    <div class="foot"><span>الدفع كاش</span><span id="outCount">0 صنف خلص</span></div>
+  </aside>
+</div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var orders = [];
+  var seen = {};
+  var armed = false, ac = null, beepTimer = null;
+  window.__beeps = 0;
+  window.__state = { orders: 0, pending: 0, approved: 0, armed: false };
+
+  /* ---------- sound ---------- */
+  function unlock(){
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      armed = ac.state === 'running';
+    } catch (e) { armed = false; }
+    var b = $('#sndBtn');
+    b.textContent = armed ? 'الصوت شغال' : 'تشغيل صوت التنبيه';
+    b.classList.toggle('armed', armed);
+    window.__state.armed = armed;
+    if (armed) startLoop();
+  }
+  function beep(){
+    if (!ac || ac.state !== 'running') return;
+    var t0 = ac.currentTime;
+    [880, 1174].forEach(function(f, i){
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      var t = t0 + i * 0.19;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.32, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + 0.19);
+    });
+    window.__beeps++;
+  }
+  function startLoop(){
+    if (beepTimer) return;
+    beepTimer = setInterval(function(){
+      if (pendingOrders().length) beep();
+    }, 4000);
+  }
+
+  function pendingOrders(){ return orders.filter(function(o){ return o.status === 'pending'; }); }
+  function money(n){ return n.toLocaleString('en-US') + ' ج.م'; }
+  function hhmm(iso){ return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+
+  /* ---------- orders ---------- */
+  function renderOrders(freshId){
+    var p = pendingOrders();
+    var a = orders.filter(function(o){ return o.status === 'approved'; }).sort(function(x,y){ return new Date(y.approvedAt||0) - new Date(x.approvedAt||0); });
+    window.__state = { orders: orders.length, pending: p.length, approved: a.length, armed: armed };
+    $('#pCount').textContent = p.length; $('#aCount').textContent = a.length;
+
+    $('#pending').innerHTML = p.length ? p.map(function(o){ return card(o, freshId === o.id); }).join('')
+      : '<div class="empty">مفيش طلبات مستنية. أي طلب جديد هيوصل هنا بصوت.</div>';
+    $('#approved').innerHTML = a.length ? a.slice(0,12).map(function(o){ return card(o, false); }).join('')
+      : '<div class="empty">لسه مفيش طلبات اتوافقت.</div>';
+  }
+  function card(o, fresh){
+    var lines = o.items.map(function(i){
+      return '<div class="oline"><span class="q">×'+i.qty+'</span><span class="nm">'+i.name+'</span><span class="pp">'+(i.price*i.qty)+' ج.م</span></div>';
+    }).join('');
+    var foot = o.status === 'pending'
+      ? '<button class="btn" data-approve="'+o.id+'">موافق</button>'
+      : '<span class="badge">اتوافق ' + hhmm(o.approvedAt || o.createdAt) + '</span>';
+    return '<div class="order '+o.status+(fresh?' fresh':'')+'" data-oid="'+o.id+'">'
+      + '<div class="ohead"><span class="num">#'+o.num+'</span><span class="tbl">ترابيزة '+o.table+'</span>'
+      + '<span class="time">'+hhmm(o.createdAt)+'</span></div>'
+      + '<div class="olines">'+lines+'</div>'
+      + '<div class="ofoot"><span class="tot">'+o.total+' <small>ج.م</small></span>'+foot+'</div>'
+      + '</div>';
+  }
+
+  function applyOrders(list, freshId){
+    var isNew = list.some(function(o){ return o.status === 'pending' && !seen[o.id]; });
+    list.forEach(function(o){ seen[o.id] = true; });
+    orders = list;
+    renderOrders(freshId);
+    if (isNew && armed) beep();
+    if (isNew) document.title = '(' + pendingOrders().length + ') طلب جديد — كافيه النيل';
+    else document.title = 'كافيه النيل — الكاشير';
+  }
+
+  /* ---------- menu ---------- */
+  function renderMenu(m){
+    $('#sideMenu').innerHTML = m.sections.map(function(s){
+      return '<div class="sgroup"><h4>'+s.name+'</h4>' + s.items.map(function(it){
+        return '<div class="row'+(it.soldOut?' out':'')+'" data-item="'+it.id+'">'
+          + '<span class="n">'+it.name+'</span><span class="p">'+it.price+'</span>'
+          + '<button class="tog'+(it.soldOut?' on':'')+'" data-toggle="'+it.id+'" data-out="'+(it.soldOut?1:0)+'">'
+          + (it.soldOut ? 'رجّع' : 'خلص') + '</button></div>';
+      }).join('') + '</div>';
+    }).join('');
+    var n = 0; m.sections.forEach(function(s){ s.items.forEach(function(i){ if (i.soldOut) n++; }); });
+    $('#outCount').textContent = n + ' صنف خلص';
+  }
+  function loadMenu(){
+    fetch('/api/admin/menu').then(function(r){ return r.json(); }).then(renderMenu);
+  }
+  function toggle(id, out){
+    fetch('/api/items/soldout', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ id:id, soldOut: out }) })
+      .then(function(r){ return r.json(); }).then(function(){ loadMenu(); });
+  }
+
+  /* ---------- live ---------- */
+  function connect(){
+    var es = new EventSource('/events');
+    es.onopen = function(){ $('#conn').classList.remove('off'); $('#conn').lastElementChild.textContent = 'متصل'; };
+    es.onerror = function(){ $('#conn').classList.add('off'); $('#conn').lastElementChild.textContent = 'النت وقع'; };
+    es.addEventListener('orders', function(e){
+      var d = JSON.parse(e.data);
+      applyOrders(d.orders || [], d.fresh);
+    });
+    es.addEventListener('menu', function(){ loadMenu(); });
+  }
+
+  document.addEventListener('click', function(e){
+    var ap = e.target.closest('[data-approve]');
+    if (ap) {
+      fetch('/api/orders/'+ap.dataset.approve+'/approve', { method:'POST' })
+        .then(function(r){ return r.json(); }).then(function(){ /* SSE will refresh */ });
+      return;
+    }
+    var tg = e.target.closest('[data-toggle]');
+    if (tg) { toggle(tg.dataset.toggle, tg.dataset.out !== '1'); return; }
+    if (e.target.closest('#sndBtn')) { unlock(); return; }
+  });
+
+  /* any click unlocks audio (browser policy) */
+  document.addEventListener('pointerdown', function(){ if (!armed) unlock(); }, { once: true });
+
+  setInterval(function(){
+    $('#clock').textContent = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  }, 1000);
+  $('#clock').textContent = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+  fetch('/api/orders').then(function(r){ return r.json(); }).then(function(d){ applyOrders(d.orders || [], null); });
+  loadMenu();
+  connect();
+})();
+</script>
+</body>
+</html>
