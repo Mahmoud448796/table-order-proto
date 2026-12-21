@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كافيه النيل — المنيو</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1d1a16;--muted:#7d746a;--line:#e6ddd0;--bg:#f5f1ea;--panel:#fff;--brand:#1e5d4f;--brand-ink:#14453b;--amber:#c97b23;--red:#9a2f20}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px}
+  .top{display:flex;align-items:center;gap:14px;padding:13px 22px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .mark{width:34px;height:34px;border-radius:11px;background:var(--brand);display:grid;place-items:center;color:#f4e3c4;font-weight:700}
+  .top h1{font-size:15px;margin:0;font-weight:700}
+  .top span.s{font-size:11px;color:var(--muted);display:block;margin-top:-2px}
+  .sep{width:1px;height:26px;background:var(--line)}
+  .top h2{font-size:15px;margin:0;font-weight:700;color:var(--brand)}
+  .grow{flex:1}
+  .linkbtn{font-family:inherit;font-size:11.5px;font-weight:600;color:var(--brand-ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;text-decoration:none}
+  .wrap{max-width:860px;margin:0 auto;padding:18px 16px 60px}
+  .hint{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+  .sechead{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fbf8f3;border-bottom:1px solid var(--line)}
+  .sechead h3{margin:0;font-size:13.5px;font-weight:700;color:var(--brand-ink)}
+  .sechead .n{font-size:11px;color:var(--muted)}
+  .row{display:grid;grid-template-columns:1fr 92px 1fr 60px;gap:8px;align-items:center;padding:9px 16px;border-bottom:1px solid #f4efe7}
+  .row:last-child{border-bottom:0}
+  .row input{font-family:inherit;font-size:13.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+  .row input:focus{outline:2px solid #cfe4d9;border-color:#cfe4d9}
+  .row input.p{font-variant-numeric:tabular-nums;text-align:center}
+  .row input.d{font-size:12.5px;color:var(--muted)}
+  .row .acts{display:flex;gap:6px;justify-content:flex-end}
+  .mini{font-family:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 10px;cursor:pointer;color:var(--muted)}
+  .mini.save{background:var(--brand);border-color:var(--brand);color:#fff}
+  .mini.del{color:var(--red)}
+  .mini.hide{display:none}
+  .addrow{display:flex;gap:8px;padding:10px 16px;background:#fdfbf7}
+  .addrow button{font-family:inherit;font-size:12px;font-weight:700;border:1px dashed #cfc4b4;background:#fff;color:var(--brand-ink);border-radius:9px;padding:9px 14px;cursor:pointer}
+  .newsec{display:flex;gap:8px;margin-top:6px}
+  .newsec input{flex:1;font-family:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+  .newsec button{font-family:inherit;font-size:13px;font-weight:700;border:0;border-radius:11px;padding:11px 20px;background:var(--brand);color:#fff;cursor:pointer}
+  .toast{position:fixed;inset-inline:16px;bottom:20px;max-width:420px;margin:0 auto;background:#2b2621;color:#fff;border-radius:12px;padding:11px 14px;font-size:12.5px;opacity:0;transform:translateY(8px);transition:.22s;pointer-events:none;text-align:center}
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.err{background:var(--red)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mark">ن</div>
+  <div><h1>كافيه النيل</h1><span class="s">إدارة المنيو</span></div>
+  <div class="sep"></div>
+  <h2>الأصناف والأسعار</h2>
+  <div class="grow"></div>
+  <a class="linkbtn" href="/cashier">الكاشير</a>
+  <a class="linkbtn" href="/kitchen">المطبخ</a>
+</div>
+<div class="wrap">
+  <div class="hint">أي تعديل هنا بيظهر على منيو العميل وعلى شاشة الكاشير في نفس اللحظة. الحفظ بيحصل لما تدوس «حفظ» جانب الصنف.</div>
+  <div id="sections"></div>
+  <div class="newsec">
+    <input id="newSectionName" placeholder="اسم قسم جديد، مثلًا: عصائر">
+    <button id="addSection">أضف قسم</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var menu = { sections: [] };
+  var toastT;
+  function toast(msg, err){
+    var el = $('#toast'); el.textContent = msg; el.classList.toggle('err', !!err); el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+  }
+
+  function row(it, secId){
+    var id = it.id || '';
+    return '<div class="row" data-id="'+id+'" data-sec="'+secId+'">'
+      + '<input class="nm" value="'+esc(it.name)+'" placeholder="اسم الصنف">'
+      + '<input class="p" value="'+(it.price==null?'':it.price)+'" placeholder="السعر" inputmode="numeric">'
+      + '<input class="d" value="'+esc(it.desc||'')+'" placeholder="وصف قصير (اختياري)">'
+      + '<div class="acts"><button class="mini save hide">حفظ</button><button class="mini del">حذف</button></div>'
+      + '</div>';
+  }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+
+  function render(){
+    $('#sections').innerHTML = menu.sections.map(function(sec){
+      return '<div class="sec" data-sec="'+sec.id+'">'
+        + '<div class="sechead"><h3>'+esc(sec.name)+'</h3><span class="n">'+sec.items.length+' صنف</span></div>'
+        + sec.items.map(function(it){ return row(it, sec.id); }).join('')
+        + '<div class="addrow"><button data-add="'+sec.id+'">+ أضف صنف</button></div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function load(){
+    fetch('/api/admin/menu').then(function(r){ if (r.status === 401) { location.replace('/cashier'); return null; } return r.json(); })
+      .then(function(m){ if (m) { menu = m; render(); } });
+  }
+
+  function saveItem(rowEl){
+    var secId = rowEl.dataset.sec;
+    var body = {
+      sectionId: secId,
+      id: rowEl.dataset.id || undefined,
+      name: rowEl.querySelector('.nm').value.trim(),
+      price: rowEl.querySelector('.p').value.trim(),
+      desc: rowEl.querySelector('.d').value.trim()
+    };
+    if (!body.name) { toast('اكتب اسم الصنف الأول', true); return; }
+    fetch('/api/admin/item', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.error) { toast('مش اتحفظ، جرّب تاني', true); return; }
+        toast('اتحفظ: ' + j.item.name);
+        load();
+      });
+  }
+
+  document.addEventListener('click', function(e){
+    var add = e.target.closest('[data-add]');
+    if (add) {
+      var secEl = add.closest('.sec');
+      var tmp = document.createElement('div');
+      tmp.innerHTML = row({ name:'', price:'', desc:'' }, add.dataset.add);
+      var newRow = tmp.firstElementChild;
+      secEl.insertBefore(newRow, secEl.querySelector('.addrow'));
+      newRow.querySelector('.nm').focus();
+      newRow.querySelector('.save').classList.remove('hide');
+      return;
+    }
+    var sv = e.target.closest('.save');
+    if (sv) { saveItem(sv.closest('.row')); return; }
+    var del = e.target.closest('.del');
+    if (del) {
+      var r = del.closest('.row');
+      var name = r.querySelector('.nm').value || 'الصنف';
+      if (!r.dataset.id) { r.remove(); return; }
+      if (!confirm('تحذف «' + name + '» من المنيو؟')) return;
+      fetch('/api/admin/item', { method:'DELETE', headers:{'content-type':'application/json'}, body: JSON.stringify({ id: r.dataset.id }) })
+        .then(function(){ toast('اتحذف'); load(); });
+      return;
+    }
+    if (e.target.closest('#addSection')) {
+      var nm = $('#newSectionName').value.trim();
+      if (!nm) { toast('اكتب اسم القسم', true); return; }
+      fetch('/api/admin/section', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ name: nm }) })
+        .then(function(){ $('#newSectionName').value = ''; toast('اتضاف القسم'); load(); });
+      return;
+    }
+  });
+
+  document.addEventListener('input', function(e){
+    var r = e.target.closest('.row'); if (!r) return;
+    r.querySelector('.save').classList.remove('hide');
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

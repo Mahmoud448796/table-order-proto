@@ -198,6 +198,7 @@
   var cart = {};          // id -> qty
   var byId = {};          // id -> item (with section)
   var order = null;       // current order
+  var menuVersion = 0;
   var es = null;
 
   var $ = function(s){ return document.querySelector(s); };
@@ -353,7 +354,7 @@
   }
   function refreshMenu(){
     fetch('/api/menu?table='+encodeURIComponent(table)).then(function(r){ return r.json(); }).then(function(m){
-      menu = m; renderMenu(); syncAll();
+      menu = m; menuVersion = m.version || 0; renderMenu(); syncAll();
     });
   }
 
@@ -364,6 +365,7 @@
     window.__es = es; // test hook: lets a check simulate a dropped live connection
     es.addEventListener('menu', function(e){
       var d = JSON.parse(e.data);
+      if (d.version && d.version !== menuVersion) { menuVersion = d.version; refreshMenu(); }
       applySoldOut(d.soldOut || []);
     });
     es.addEventListener('orders', function(e){
@@ -405,7 +407,7 @@
   $('#tableChip').textContent = 'ترابيزة ' + table;
   $('#sheetTable').textContent = 'ترابيزة ' + table;
   fetch('/api/menu?table='+encodeURIComponent(table)).then(function(r){ return r.json(); }).then(function(m){
-    menu = m; renderMenu(); connect();
+    menu = m; menuVersion = m.version || 0; renderMenu(); connect();
   });
 })();
 </script>

@@ -33,10 +33,17 @@ const verifyToken = t => {
 // ---------- state ----------
 let state = { soldOut: {}, orders: [], seq: 100 };
 try { if (fs.existsSync(DATA)) state = JSON.parse(fs.readFileSync(DATA, 'utf8')); } catch (e) { console.error('data load failed', e.message); }
+if (!state.menu) state.menu = JSON.parse(JSON.stringify(MENU)); // first run seeds from menu.js
+if (!state.menuVersion) state.menuVersion = 1;
 function save() { fs.writeFile(DATA, JSON.stringify(state, null, 1), () => {}); }
 
-const ALL = new Map();
-for (const s of MENU.sections) for (const it of s.items) ALL.set(it.id, { ...it, section: s.name });
+let ALL = new Map();
+function indexMenu() {
+  ALL = new Map();
+  for (const s of state.menu.sections) for (const it of s.items) ALL.set(it.id, { ...it, section: s.name });
+}
+indexMenu();
+const newId = () => crypto.randomBytes(4).toString('hex');
 
 // ---------- sse ----------
 const clients = new Set(); // {res, staff}
@@ -54,8 +61,9 @@ setInterval(() => {
 // ---------- views ----------
 function customerMenu() {
   return {
-    venue: MENU.venue,
-    sections: MENU.sections.map(s => ({
+    venue: state.menu.venue,
+    version: state.menuVersion,
+    sections: state.menu.sections.map(s => ({
       id: s.id, name: s.name,
       items: s.items.filter(it => !state.soldOut[it.id])
         .map(it => ({ id: it.id, name: it.name, desc: it.desc, price: it.price }))
@@ -64,8 +72,9 @@ function customerMenu() {
 }
 function adminMenu() {
   return {
-    venue: MENU.venue,
-    sections: MENU.sections.map(s => ({
+    venue: state.menu.venue,
+    version: state.menuVersion,
+    sections: state.menu.sections.map(s => ({
       id: s.id, name: s.name,
       items: s.items.map(it => ({ id: it.id, name: it.name, price: it.price, soldOut: !!state.soldOut[it.id] }))
     }))
@@ -170,8 +179,8 @@ function receiptHtml(o) {
 </style></head><body>
 <div class="bar"><button onclick="window.print()">اطبع</button><span>أو استخدم أمر الطباعة في المتصفح (80mm)</span></div>
 <div class="paper">
-  <p class="v">${MENU.venue.name}</p>
-  <p class="s">${MENU.venue.tagline}</p>
+  <p class="v">${state.menu.venue.name}</p>
+  <p class="s">${state.menu.venue.tagline}</p>
   <div class="meta"><span>ترابيزة</span><b dir="ltr">${o.table}</b></div>
   <div class="meta"><span>طلب رقم</span><b dir="ltr">${o.num}</b></div>
   <div class="meta"><span>الوقت</span><b dir="ltr">${t}</b></div>
@@ -198,6 +207,10 @@ const server = http.createServer(async (req, res) => {
     if (p === '/kitchen') {
       if (!staff) return serveFile(res, path.join(PUB, 'login.html'), 'text/html; charset=utf-8');
       return serveFile(res, path.join(PUB, 'kitchen.html'), 'text/html; charset=utf-8');
+    }
+    if (p === '/menu-admin') {
+      if (!staff) return serveFile(res, path.join(PUB, 'login.html'), 'text/html; charset=utf-8');
+      return serveFile(res, path.join(PUB, 'menu-admin.html'), 'text/html; charset=utf-8');
     }
     if (p === '/t/' || p.startsWith('/t/')) return serveFile(res, path.join(PUB, 'customer.html'), 'text/html; charset=utf-8');
     if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
@@ -269,7 +282,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     // ---- staff API ----
-    if (p.startsWith('/api/orders') || p === '/api/admin/menu' || p === '/api/items/soldout') {
+    if (p.startsWith('/api/orders') || p.startsWith('/api/admin/') || p === '/api/items/soldout') {
       if (!staff) return json(res, 401, { error: 'login_required' });
     }
 
@@ -293,13 +306,56 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { order: ordersOut().find(x => x.id === o.id) });
     }
 
+    if (p === '/api/admin/item' && req.method === 'POST') {
+      const b = await readBody(req);
+      const sec = state.menu.sections.find(x => x.id === String(b.sectionId || ''));
+      if (!sec) return json(res, 404, { error: 'unknown_section' });
+      const name = String(b.name || '').trim().slice(0, 80);
+      const price = Math.max(0, Math.min(100000, parseInt(b.price, 10) || 0));
+      const desc = String(b.desc || '').trim().slice(0, 120);
+      if (!name) return json(res, 400, { error: 'name_required' });
+      let item = b.id ? sec.items.find(i => i.id === String(b.id)) : null;
+      if (b.id && !item) return json(res, 404, { error: 'unknown_item' });
+      if (item) { item.name = name; item.price = price; item.desc = desc; }
+      else { item = { id: 'n' + newId(), name, price, desc }; sec.items.push(item); }
+      state.menuVersion++; indexMenu(); save();
+      broadcast('menu', { soldOut: Object.keys(state.soldOut), version: state.menuVersion }, false);
+      return json(res, 200, { item, menu: adminMenu() });
+    }
+
+    if (p === '/api/admin/item' && req.method === 'DELETE') {
+      const b = await readBody(req);
+      const id = String(b.id || '');
+      let removed = false;
+      state.menu.sections.forEach(sec => {
+        const i = sec.items.findIndex(x => x.id === id);
+        if (i >= 0) { sec.items.splice(i, 1); removed = true; }
+      });
+      if (!removed) return json(res, 404, { error: 'unknown_item' });
+      delete state.soldOut[id];
+      state.menuVersion++; indexMenu(); save();
+      broadcast('menu', { soldOut: Object.keys(state.soldOut), version: state.menuVersion }, false);
+      return json(res, 200, { removed: id });
+    }
+
+    if (p === '/api/admin/section' && req.method === 'POST') {
+      const b = await readBody(req);
+      const name = String(b.name || '').trim().slice(0, 40);
+      if (!name) return json(res, 400, { error: 'name_required' });
+      const sec = { id: 's' + newId(), name, items: [] };
+      state.menu.sections.push(sec);
+      state.menuVersion++; save();
+      broadcast('menu', { soldOut: Object.keys(state.soldOut), version: state.menuVersion }, false);
+      return json(res, 200, { section: sec });
+    }
+
     if (p === '/api/items/soldout' && req.method === 'POST') {
       const body = await readBody(req);
       const id = String(body.id || '');
       if (!ALL.has(id)) return json(res, 404, { error: 'unknown_item' });
       if (body.soldOut) state.soldOut[id] = true; else delete state.soldOut[id];
       save();
-      broadcast('menu', { soldOut: Object.keys(state.soldOut) }, false);
+      broadcast('menu', { soldOut: Object.keys(state.soldOut), version: state.menuVersion }, false);
       return json(res, 200, { id, soldOut: !!state.soldOut[id], soldOutList: Object.keys(state.soldOut) });
     }
 
